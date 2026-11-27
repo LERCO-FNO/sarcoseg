@@ -158,6 +158,10 @@ PacsAccessor(
         if dose_files:
             series_uids.extend([ds.get("SeriesInstanceUID") for ds in dose_files])
 
+        if len(series_uids) == 0:
+            log.warning(f"No series found for study uid {study_uid}")
+            return None
+
         return series_uids
 
     def move_series(
