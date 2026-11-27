@@ -406,14 +406,17 @@ StudySegmentationResult(
                 f"Key `participant` requires non-null or non-empty value, got {participant}"
             )
 
+        series = mapping.get("series", None)
         result = StudySegmentationResult(
             participant=participant,
             study_uid=mapping.get("study_uid"),
             patient_height=mapping.get("patient_height"),
             series={
                 series_name: SeriesResult.from_mapping(data)
-                for series_name, data in mapping.get("series", {}).items()
-            },
+                for series_name, data in series.items()
+            }
+            if series
+            else {},
         )
         return result
 
