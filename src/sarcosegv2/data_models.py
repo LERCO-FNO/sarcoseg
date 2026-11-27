@@ -32,7 +32,7 @@ class SegmentationFailureState:
 @dataclass(repr=False)
 class StudyMetadata:
     participant: str
-    study_uid: str | None = field(default=None)
+    study_uid: str  # | None = field(default=None)
     patient_height: float | int | None = field(default=None, compare=False)
     series: list[str] = field(default_factory=list, compare=False)
 
@@ -64,7 +64,7 @@ StudyMetadata(
 
         return cls(
             participant=map["participant"],
-            study_uid=map.get("study_uid"),
+            study_uid=map["study_uid"],
             patient_height=map.get("patient_height"),
             series=map.get("series", []),
         )
