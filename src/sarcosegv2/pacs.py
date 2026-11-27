@@ -61,6 +61,19 @@ class PacsAccessor:
         self.store_port = store_port
         self.download_dir = Path(download_dir)
 
+    def __repr__(self):
+        return f"""
+PacsAccessor(
+    PACS IP: {self.ip!r}
+    PACS port: {self.port!r}
+    Calling AET: {self.calling_ae!r}
+    Called AET: {self.called_ae!r}
+    Local IP: {self.local_ip!r}
+    Store port: {self.store_port!r}
+    Download directory: {self.download_dir!r}
+)
+"""
+
     @classmethod
     def from_config(cls, config_file: StrPath | None = None) -> Self:
         config_file = Path(config_file or DEFAULT_CONFIG_FILE)
