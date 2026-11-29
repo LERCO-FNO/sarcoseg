@@ -132,7 +132,7 @@ def resample_image_isotropic(image, interpolator, default_value=0) -> sitk.Image
     min_spacing = min(original_spacing)
     new_spacing = [min_spacing] * image.GetDimension()
     new_size = [
-        int(round(osz * ospc / min_spacing))
+        round(osz * ospc / min_spacing)
         for osz, ospc in zip(original_size, original_spacing)
     ]
     new_direction = image.GetDirection()
