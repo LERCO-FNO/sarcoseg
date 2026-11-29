@@ -47,7 +47,7 @@ def overlay_spine_mask(
     iso_ct_volume = resample_image_isotropic(ct_volume, sitk.sitkLinear, -1000)
     iso_spine_mask = resample_image_isotropic(spine_mask, sitk.sitkNearestNeighbor, 0)
 
-    iso_centroid = resample_centroid_index(ct_volume, iso_ct_volume, centroid)
+    iso_centroid = resample_centroid_to_iso(ct_volume, iso_ct_volume, centroid)
 
     # slice images into [volume, mask] pairs per anatomical plane/view
     sagittal_views = [
@@ -151,6 +151,10 @@ def resample_image_isotropic(image, interpolator, default_value=0) -> sitk.Image
     )
 
 
-def resample_centroid_index(original_image, iso_image, index):
-    phys_point = original_image.TransformIndexToPhysicalPoint(index)
+def resample_centroid_to_iso(
+    original_image: sitk.Image, iso_image: sitk.Image, centroid: Centroid
+):
+    phys_point = original_image.TransformIndexToPhysicalPoint(
+        [i for i in centroid.__dict__.values()]
+    )
     return iso_image.TransformPhysicalPointToIndex(phys_point)
