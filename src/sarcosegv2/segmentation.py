@@ -315,15 +315,9 @@ def extract_slices(
 
     if output_tissue_slice.exists():
         log.warning(f"Overwriting `{output_tissue_slice}`")
-    try:
-        sitk.WriteImage(tissue_slice, output_tissue_slice)
-        log.info(
-            f"Written tissue slice (at index {centroid}) into `{output_tissue_slice}`"
-        )
-    except RuntimeError as err:
-        log.exception(f"Failed writing tissue slice at into `{output_tissue_slice}`")
-        log.exception(f"{err}")
-        return Result.ImageWrite
+
+    sitk.WriteImage(tissue_slice, output_tissue_slice)
+    log.info(f"Written tissue slice (at index {centroid}) into `{output_tissue_slice}`")
 
     return centroid
 
