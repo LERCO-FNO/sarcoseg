@@ -86,7 +86,7 @@ def preprocess_study(
         SeriesIdentity(series.series_name, series.series_uid)
         for series in selected_series.values()
     ]
-    write_to_nifti(study_dir, output_dir, series_to_nifti)
+    write_to_nifti(dicom_dir, output_dir, series_to_nifti)
 
 
 """
