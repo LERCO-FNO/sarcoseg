@@ -332,7 +332,7 @@ SeriesResult(
 
     @classmethod
     def from_mapping(cls, mapping: dict[str, Any]):
-        if (series_name := mapping.get("series_name")) is None:
+        if mapping.get("series_name") is None:
             raise KeyError("Key `series_name` not found")
 
         tiss = mapping.get("tissue_metrics")
