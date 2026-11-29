@@ -12,7 +12,7 @@ from totalsegmentator.python_api import totalsegmentator
 
 from sarcosegv2 import visualization
 from sarcosegv2._types import StrPath
-from sarcosegv2.data_io import read_from_json
+from sarcosegv2.data_io import read_from_json, write_to_json
 from sarcosegv2.data_models import (
     Centroid,
     Result,
@@ -157,6 +157,9 @@ def segment_study(
 
         study_result.series[series_name] = series_result
         log.debug(f"Finished series segmentation `{series_name}`")
+
+        filepath = series_output_dir.joinpath("segmentation_result.json")
+        write_to_json(series_result.to_mapping(), filepath)
 
     log.info(f"Case {study_case.participant} (study_uid {study_case.study_uid}):")
     log.info(
