@@ -259,7 +259,7 @@ class TissueMetrics:
         tissue_mask = tissue_mask[..., 0]
 
         stats_filt = sitk.LabelIntensityStatisticsImageFilter()
-        stats_filt.Execute(tissue_vol, tissue_mask)
+        stats_filt.Execute(tissue_mask, tissue_vol)
 
         area: dict[str, float] = {
             tissue_type: round(stats_filt.GetPhysicalSize(label) / 100.0, ndigits=4)
