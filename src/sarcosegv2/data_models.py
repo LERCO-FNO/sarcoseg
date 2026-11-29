@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import SimpleITK as sitk
+from loguru import logger as log
 
 from sarcosegv2._types import StrPath
 from sarcosegv2.labels import TISSUE_LABEL_BY_NAME
-from sarcosegv2.utils import tube_current_by_instance_number
+from sarcosegv2.utils import read_tube_currents
 
 
 class Result(StrEnum):
@@ -360,10 +361,10 @@ SeriesResult(
         )
 
     def set_l3_tube_current(self, series_dir: StrPath):
-        filepath = Path(series_dir).joinpath("tube_currents_by_instance.json")
-        self.l3_tube_current = tube_current_by_instance_number(
-            filepath, self.series_name, self.vertebrae_centroid.z
-        )
+        filepath = Path(series_dir).joinpath("series.json")
+        currents_by_instance = read_tube_currents(filepath)
+        if currents_by_instance is None:
+            log.warning("")
 
 
 @dataclass(repr=False)
