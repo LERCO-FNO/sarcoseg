@@ -123,7 +123,8 @@ def segment_study(
             continue
 
         log.debug("Computing metrics...")
-        seg_images, durations = seg_result
+        seg_images, centroid, durations = seg_result
+        series_result.vertebrae_centroid = centroid
         series_result.durations = durations
 
         # ------ METRICS COMPUTATION ------
@@ -173,7 +174,7 @@ def segment_ct(
     ct_volume_path: StrPath,
     series_dir: StrPath,
     predictor: nnUNetPredictor,
-) -> tuple[SegImages, SegmentationTime] | Result:
+) -> tuple[SegImages, Centroid, SegmentationTime] | Result:
     durations = SegmentationTime()
     # ------ SPINE SEGMENTATION ------
     spine_mask_path = Path(series_dir).joinpath("spine_mask.nii.gz")
@@ -189,8 +190,8 @@ def segment_ct(
 
     # ------ EXTRACT SLICES ------
     tissue_slice_path = Path(series_dir).joinpath("tissue_slice.nii.gz")
-    centroid_result = extract_slices(ct_volume, spine_mask, tissue_slice_path)
-    if centroid_result in (Result.ImageWrite, Result.VertebraeLabelNotFound):
+    centroid = extract_slices(ct_volume, spine_mask, tissue_slice_path)
+    if centroid is None:
         return Result.VertebraeLabelNotFound
 
     # ------ TISSUE SEGMENTATION ------
@@ -211,12 +212,16 @@ def segment_ct(
             tissue_slice_path, tissue_mask_path, tissue_mask_pp_path
         )
 
-    return SegImages(
-        ct_volume,
-        sitk.ReadImage(tissue_slice_path),
-        spine_mask,
-        sitk.ReadImage(tissue_mask_pp_path),
-    ), durations
+    return (
+        SegImages(
+            ct_volume,
+            sitk.ReadImage(tissue_slice_path),
+            spine_mask,
+            sitk.ReadImage(tissue_mask_pp_path),
+        ),
+        centroid,
+        durations,
+    )
 
 
 def segment_spine(
@@ -280,7 +285,7 @@ def extract_slices(
     ct_volume: StrPath | sitk.Image,
     spine_mask: StrPath | sitk.Image,
     output_tissue_slice: StrPath | None = None,
-) -> Centroid | Result:
+) -> Centroid | None:
     """
     Extract slice from CT volume at vertebrae body centroid z-index (axial plane).
     """
@@ -299,7 +304,7 @@ def extract_slices(
     )
 
     if centroid is None:
-        return Result.VertebraeLabelNotFound
+        return centroid
 
     # tissue segmentation only requires the single slice at centroid index
     # NOTE: try tissue segmentation with full vertebrae body and then extract centroid slice
