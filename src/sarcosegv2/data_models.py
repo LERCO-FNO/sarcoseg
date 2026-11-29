@@ -354,13 +354,13 @@ SeriesResult(
         return asdict(self, dict_factory=lambda d: {key: val for key, val in d})
 
     def compute_tissue_metrics(
-        self, tissue_vol: sitk.Image, mask: sitk.Image, patient_height
+        self, tissue_vol: sitk.Image, tissue_mask: sitk.Image, patient_height
     ) -> None:
         """
         Convenience method for computing tissue metrics. See `TissueMetrics.compute_tissue_metrics()` for more details.
         """
         self.tissue_metrics = TissueMetrics.compute_tissue_metrics(
-            tissue_vol, mask, patient_height
+            tissue_vol, tissue_mask, patient_height
         )
 
     def set_l3_tube_current(self, series_dir: StrPath):
