@@ -350,6 +350,9 @@ SeriesResult(
             l3_tube_current=mapping.get("l3_tube_current"),
         )
 
+    def to_mapping(self) -> dict[str, Any]:
+        return asdict(self, dict_factory=lambda d: {key: val for key, val in d})
+
     def compute_tissue_metrics(
         self, tissue_vol: sitk.Image, mask: sitk.Image, patient_height
     ) -> None:
