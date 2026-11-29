@@ -76,10 +76,10 @@ def preprocess_study(
     for series_meta in selected_series.values():
         series_dir = output_dir.joinpath(series_meta.series_name)
         series_dir.mkdir(exist_ok=True, parents=True)
-        filepath = series_dir.joinpath(f"series.json")
+        filepath = series_dir.joinpath("series.json")
         write_to_json(series_meta.to_mapping(), filepath)
 
-    filepath = output_dir.joinpath(f"study.json")
+    filepath = output_dir.joinpath("study.json")
     write_to_json(study_metadata.to_mapping(), filepath)
 
     series_to_nifti: list[SeriesIdentity] = [
