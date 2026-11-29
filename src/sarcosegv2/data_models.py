@@ -254,9 +254,9 @@ class TissueMetrics:
         Expects patient height in centimeters.
         """
 
-        if tissue_vol.GetSize()[-1] == 1 and tissue_mask.GetSize()[-1] == 1:
-            tissue_vol = tissue_vol[..., 0]
-            tissue_mask == tissue_mask[..., 0]
+        # input images are 3D of size [x, y, 1], we need 2D image to get area
+        tissue_vol = tissue_vol[..., 0]
+        tissue_mask = tissue_mask[..., 0]
 
         stats_filt = sitk.LabelIntensityStatisticsImageFilter()
         stats_filt.Execute(tissue_vol, tissue_mask)
