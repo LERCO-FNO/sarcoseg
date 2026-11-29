@@ -74,6 +74,8 @@ def segment_study(
     log.debug(
         f"Found {len(nifti_files)} volumes for spine segmentation in `{input_dir}`"
     )
+    if len(nifti_files) == 0:
+        return None, None
 
     study_result = StudySegmentationResult.from_study_metadata(study_case)
     log.info(f"Segmenting study case {study_result.participant}")
