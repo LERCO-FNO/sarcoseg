@@ -4,14 +4,36 @@ import SimpleITK as sitk
 
 from sarcosegv2.data_models import Centroid
 
-SPINE_COLORS = [
-    [188, 189, 34],
-    [44, 160, 44],
-    [148, 103, 189],
-    [214, 39, 40],
-    [31, 119, 180],
-    [255, 127, 14],
-]
+# Label colors based on glasbey_bw palette from colorcet
+# first label is placeholder, overlayed labels will be shifted by 1 label upwards
+# due to SimpleITK/ITK's implementation of LabelOverlay, applying label 1 color to the last label in image
+SPINE_COLORS_BY_LABEL = {
+    0: (0, 0, 0),  # placeholder
+    1: (215, 0, 0),  # vertebrae_C1 #D70000
+    2: (140, 60, 255),  # vertebrae_C2 #8C3CFF
+    3: (2, 136, 0),  # vertebrae_C3 #028800
+    4: (0, 172, 199),  # vertebrae_C4 #00ACC7
+    5: (152, 255, 0),  # vertebrae_C5 #98FF00
+    6: (255, 127, 209),  # vertebrae_C6 #FF7FD1
+    7: (108, 0, 79),  # vertebrae_C7 #6C004F
+    8: (255, 165, 48),  # vertebrae_T1 #FFA530
+    9: (0, 0, 157),  # vertebrae_T2 #00009D
+    10: (134, 112, 104),  # vertebrae_T3 #867068
+    11: (0, 73, 66),  # vertebrae_T4 #004942
+    12: (79, 42, 0),  # vertebrae_T5 #4F2A00
+    13: (0, 253, 207),  # vertebrae_T6 #00FDCF
+    14: (188, 183, 255),  # vertebrae_T7 #BCB7FF
+    15: (149, 180, 122),  # vertebrae_T8 #95B47A
+    16: (192, 4, 185),  # vertebrae_T9 #C004B9
+    17: (37, 102, 162),  # vertebrae_T10 #2566A2
+    18: (40, 0, 65),  # vertebrae_T11 #280041
+    19: (220, 179, 175),  # vertebrae_T12 #DCB3AF
+    20: (254, 245, 144),  # vertebrae_L1 #FEF590
+    21: (107, 76, 138),  # vertebrae_L2 #6B4C8A
+    22: (164, 124, 0),  # vertebrae_L3 #A47C00
+    23: (255, 113, 102),  # vertebrae_L4 #FF7166
+    24: (63, 129, 110),  # vertebrae_L5 #3F816E
+}
 
 
 TISSUE_COLORS = [
@@ -69,17 +91,14 @@ def overlay_spine_mask(
         iso_spine_mask[:, iso_centroid[1], :],
     ]
 
-    colormap = [channel for color in SPINE_COLORS for channel in color]
+    colormap = [
+        channel for color in SPINE_COLORS_BY_LABEL.values() for channel in color
+    ]
+
     sagittal = sitk.LabelOverlay(
-        sagittal_views[0],
-        sagittal_views[1],
-        colormap=colormap,
+        sagittal_views[0], sagittal_views[1], colormap=colormap
     )
-    coronal = sitk.LabelOverlay(
-        coronal_views[0],
-        coronal_views[1],
-        colormap=colormap,
-    )
+    coronal = sitk.LabelOverlay(coronal_views[0], coronal_views[1], colormap=colormap)
 
     z_index = iso_centroid[-1]
 

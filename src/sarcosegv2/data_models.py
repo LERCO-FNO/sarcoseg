@@ -161,9 +161,9 @@ class Centroid:
     Assumes LPS orientation of `sitk.Image`.
     """
 
-    x: int  # Right towards Left
-    y: int  # Anterior towards Posterior
-    z: int  # Inferior towards Superior
+    x: int = 0  # Right towards Left
+    y: int = 0  # Anterior towards Posterior
+    z: int = 0  # Inferior towards Superior
 
 
 @dataclass
