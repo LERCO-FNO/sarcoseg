@@ -336,7 +336,7 @@ def find_vertebrae_body_centroid(
         return None
 
     phys_coords = stats_filter.GetCentroid(vertebrae_label)
-    return Centroid(**spine_mask.TransformPhysicalPointToIndex(phys_coords))
+    return Centroid(*spine_mask.TransformPhysicalPointToIndex(phys_coords))
 
 
 def postprocess_tissue_mask(
