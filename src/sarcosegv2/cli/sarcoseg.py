@@ -89,6 +89,9 @@ def main():
         log.remove()
         log.add(sys.stderr, level="INFO")
 
+    input_dir = Path(args.input_dir)
+    output_dir = Path(args.output_dir)
+
     df = read_study_cases_list(args.study_cases_file)
     study_cases = [StudyMetadata.from_mapping(d) for d in df.to_dicts()]
 
