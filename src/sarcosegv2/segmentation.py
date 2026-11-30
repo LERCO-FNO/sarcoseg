@@ -85,8 +85,14 @@ def segment_study(
     output_dir = Path(output_dir)
 
     if study_case is None:
-        dicom_metadata_file = input_dir.joinpath(f"dicom_tags.json")
-        study_case = StudyMetadata.from_mapping(read_from_json(dicom_metadata_file))
+        study_metadata_file = input_dir.joinpath(f"study.json")
+        if not study_metadata_file.exists():
+            log.error(
+                f"Required `{study_metadata_file}` file for segmentation not found"
+            )
+            return None, None
+
+        study_case = StudyMetadata.from_mapping(read_from_json(study_metadata_file))
 
     nifti_files = list(input_dir.rglob("input_volume.nii.gz"))
     log.debug(
