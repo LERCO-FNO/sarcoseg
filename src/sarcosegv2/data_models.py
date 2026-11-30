@@ -24,7 +24,7 @@ class Result(StrEnum):
 @dataclass
 class SegmentationFailureState:
     paritcipant: str
-    study_uid: str | None
+    study_uid: str
     series_name: str
     state: Result | None
 
@@ -373,7 +373,7 @@ SeriesResult(
 @dataclass(repr=False)
 class StudySegmentationResult:
     participant: str
-    study_uid: str | None = field(default=None)
+    study_uid: str
     patient_height: float | None = field(default=None, compare=False)
     series: dict[str, SeriesResult] = field(default_factory=dict, compare=False)
 
