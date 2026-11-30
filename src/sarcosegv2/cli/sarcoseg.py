@@ -7,6 +7,8 @@ from loguru import logger as log
 from sarcosegv2.data_io import read_study_cases_list
 from sarcosegv2.data_models import StudyMetadata
 from sarcosegv2.pacs import PacsAccessor
+from sarcosegv2.preprocess import preprocess_study
+from sarcosegv2.segmentation import segment_study
 from sarcosegv2.utils import remove_nnunet_jsons
 
 
@@ -80,9 +82,7 @@ def validate_study_cases_file(path_str: str) -> Path:
     return path
 
 
-def main():
-    args = get_args()
-
+def main(args: argparse.Namespace):
     print(args)
 
     if not args.verbose:
@@ -101,24 +101,44 @@ def main():
 
     pacs_acc = PacsAccessor.from_config("./dev/dev_config.toml")
 
-    for case in study_cases:
+    failed_studies = []
+    for study_case in study_cases:
         log.info("\n" + ("-" * 50) + "\n")
-        study_dir = Path(args.input_dir, f"{case.study_uid}")
-        print(f"{list(study_dir.rglob('*'))=}")
-        if not study_dir.exists() or len(list(study_dir.rglob("*"))) == 0:
+        input_study_dir = input_dir.joinpath(f"{study_case.study_uid}")
+
+        if not input_study_dir.exists() or len(list(input_study_dir.rglob("*"))) == 0:
             log.info(
-                f"Input study directory `{study_dir}` not found, trying to download from PACS..."
+                f"Input study directory `{input_study_dir}` not found, trying to download from PACS..."
             )
 
-            # found_series = pacs_acc.find_series(case.study_uid)
-            # if found_series is None:
-            #     continue
-            # pacs_acc.move_series({case.study_uid: found_series})
+            found_series = pacs_acc.find_series(study_case.study_uid)
+            if found_series is None:
+                log.warning(
+                    f"No series found for study {study_case.participant} - {study_case.study_uid} on PACS"
+                )
+                failed_studies.append((study_case.participant, study_case.study_uid))
+                continue
+            pacs_acc.move_series({study_case.study_uid: found_series})
 
+        output_study_dir = output_dir.joinpath(
+            f"{study_case.participant}_{study_case.study_uid}"
+        )
+        preprocess_study(input_study_dir, output_study_dir, study_case)
+        if len(study_case.series) == 0:
+            log.warning(
+                f"No valid series for preprocessing/segmentation found for study {study_case.participant} - {study_case.study_uid}"
+            )
+            failed_studies.append((study_case.participant, study_case.study_uid))
+            continue
+
+        seg_result, seg_failed = segment_study(
+            output_study_dir, output_study_dir, study_case
+        )
 
     if args.remove_nnunet_json:
         remove_nnunet_jsons(output_dir)
 
 
 if __name__ == "__main__":
-    main()
+    args = get_args()
+    main(args)
