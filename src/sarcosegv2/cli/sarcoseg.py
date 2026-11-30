@@ -7,6 +7,7 @@ from loguru import logger as log
 from sarcosegv2.data_io import read_study_cases_list
 from sarcosegv2.data_models import StudyMetadata
 from sarcosegv2.pacs import PacsAccessor
+from sarcosegv2.utils import remove_nnunet_jsons
 
 
 def get_args():
@@ -110,6 +111,10 @@ def main():
             # if found_series is None:
             #     continue
             # pacs_acc.move_series({case.study_uid: found_series})
+
+
+    if args.remove_nnunet_json:
+        remove_nnunet_jsons(output_dir)
 
 
 if __name__ == "__main__":
