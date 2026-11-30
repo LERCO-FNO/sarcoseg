@@ -62,6 +62,24 @@ class SegImages:
 def segment_study(
     input_dir: StrPath, output_dir: StrPath, study_case: StudyMetadata | None = None
 ) -> tuple[StudySegmentationResult, list]:
+    """
+    Convenience function for running all segmentation parts, including metrics computation and mask visualization:
+    CT -> segment spine -> extract tissue slice -> segment tissues -> compute metrics -> overlay masks.
+
+    Parameters
+    ----------
+    input_dir : StrPath
+        Input study directory containing NifTI CT volume to segment.
+    output_dir : StrPath
+        Output study directory to store segmentation results - mask images, metrics files, overlay images.
+    study_case : StudyMetadata | None = None
+        Study information required during segmentation. If None, `StudyMetadata` is constructed from `study.json` file in <input_dir>.
+
+    Returns
+    -------
+    tuple[StudySegmentationResult, list[SegmentationFailureState]]
+        Tuple of segmentation result and list of studies that failed during segmentation.
+    """
 
     input_dir = Path(input_dir)
     output_dir = Path(output_dir)
@@ -144,7 +162,6 @@ def segment_study(
 
         # ------ MASK OVERLAY ------
         # NOTE: check this works as intended!!
-        #
         log.debug("Creating mask overlays...")
         visualization.overlay_spine_mask(
             seg_images.ct_volume,
