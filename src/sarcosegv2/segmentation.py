@@ -61,7 +61,7 @@ class SegImages:
 
 def segment_study(
     input_dir: StrPath, output_dir: StrPath, study_case: StudyMetadata | None = None
-) -> tuple[StudySegmentationResult, list]:
+) -> tuple[StudySegmentationResult, list[SegmentationFailureState]]:
     """
     Convenience function for running all segmentation parts, including metrics computation and mask visualization:
     CT -> segment spine -> extract tissue slice -> segment tissues -> compute metrics -> overlay masks.
