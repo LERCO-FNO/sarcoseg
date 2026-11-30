@@ -96,7 +96,9 @@ def segment_study(
         return None, None
 
     study_result = StudySegmentationResult.from_study_metadata(study_case)
-    log.info(f"Segmenting study case {study_result.participant}")
+    log.info(
+        f"Segmenting study case {study_result.participant} - {study_case.study_uid}"
+    )
 
     # load predictor here, because first tissue segmentation with loading model would include model load time
     predictor = get_tissue_predictor()
