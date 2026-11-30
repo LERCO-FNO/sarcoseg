@@ -37,19 +37,19 @@ def get_args():
         type=validate_study_cases_file,
         help="Restrict processing to study cases from this file if study identifiers is found in <input-dir>. Only accepts *.csv and *.json.",
     )
-    parser.add_argument(
-        "--remove-input-ct-volume",
-        action="store_true",
-        default=False,
-        help="Remove stored `input_volume.nii.gz` files from <output-dir>",
-    )
-    parser.add_argument(
-        "-z",
-        "--zip-results",
-        choices=("output-dir", "study-dir"),
-        default="separate-dir",
-        help="Compress results as one archive file or per separate study files",
-    )
+    # parser.add_argument(
+    #     "--remove-input-ct-volume",
+    #     action="store_true",
+    #     default=False,
+    #     help="Remove stored `input_volume.nii.gz` files from <output-dir>",
+    # )
+    # parser.add_argument(
+    #     "-z",
+    #     "--zip-results",
+    #     choices=("output-dir", "study-dir"),
+    #     default="separate-dir",
+    #     help="Compress results as one archive file or per separate study files",
+    # )
     parser.add_argument(
         "--remove-nnunet-json",
         action="store_true",
