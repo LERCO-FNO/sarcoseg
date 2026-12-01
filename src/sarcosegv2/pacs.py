@@ -74,6 +74,10 @@ PacsAccessor(
 )
 """
 
+    @property
+    def name(self):
+        return f"{self.called_ae}@{self.ip}:{self.port}"
+
     @classmethod
     def from_config(cls, config_file: StrPath | None = None) -> Self:
         config_file = Path(config_file or DEFAULT_CONFIG_FILE)

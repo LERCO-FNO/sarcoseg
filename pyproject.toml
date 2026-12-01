@@ -40,6 +40,7 @@ project-includes = ["**/*.py*", "**/*.ipynb"]
 # example script path
 [project.scripts]
 sarcoseg = "sarcosegv2.cli.sarcoseg:main"
+sarcoseg-preprocess = "sarcosegv2.cli.sarcoseg_preprocess:main"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
