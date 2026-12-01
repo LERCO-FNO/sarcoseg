@@ -2,13 +2,14 @@ import argparse
 import errno
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from loguru import logger as log
 
 from sarcosegv2.cli.sarcoseg import validate_study_cases_file
-from sarcosegv2.data_io import read_study_cases_list
-from sarcosegv2.data_models import Result, StudyMetadata
+from sarcosegv2.data_io import read_study_cases_list, write_to_json
+from sarcosegv2.data_models import PreprocessStatus, StudyMetadata
 from sarcosegv2.pacs import PacsAccessor
 from sarcosegv2.preprocess import preprocess_study
 
@@ -84,11 +85,11 @@ def main():
 
     pacs_acc = PacsAccessor.from_config(args.config)
 
-    failed_studies = {}
     for study_case in study_cases:
         log.info("\n" + ("-" * 50) + "\n")
         input_study_dir = input_dir.joinpath(f"{study_case.study_uid}")
 
+        study_case.status = PreprocessStatus.Complete
         if not input_study_dir.exists() or len(list(input_study_dir.rglob("*"))) == 0:
             log.info(f"Input study directory `{input_study_dir}` not found")
 
@@ -99,35 +100,35 @@ def main():
                     log.warning(
                         f"No series found for study {study_case.participant} - {study_case.study_uid} on {pacs_acc.called_ae}"
                     )
-                    failed_studies[study_case.study_uid] = (
-                        study_case.participant,
-                        study_case.study_uid,
-                        Result.PacsFindNoSeries,
-                    )
+                    study_case.status = PreprocessStatus.PacsStudyNotFound
                     continue
+
                 move_failures = pacs_acc.move_series(
                     {study_case.study_uid: found_series}, args.input_dir
                 )
                 if len(move_failures) > 0:
-                    failed_studies[study_case.study_uid] = (
-                        study_case.participant,
-                        study_case.study_uid,
-                        Result.PacsMoveFailSeries,
-                    )
+                    study_case.status = PreprocessStatus.PacsMoveSeriesFailed
+                    continue
 
         preprocess_study(input_study_dir, output_dir, study_case)
         if len(study_case.series) == 0:
             log.warning(
                 f"No valid series for preprocessing/segmentation found for study {study_case.participant} - {study_case.study_uid}"
             )
-            failed_studies[study_case.study_uid] = (
-                study_case.participant,
-                study_case.study_uid,
-                Result.PreprocessStudy,
-            )
+            study_case.status = PreprocessStatus.PreprocessStudy
             continue
 
-    print(failed_studies)
+    print(study_cases)
+    dt = datetime.now()
+    report = {
+        "date": dt.date().strftime("%Y-%m-%d"),
+        "time": dt.time().strftime("%H:%M:%S"),
+        "studies": [s.to_mapping() for s in study_cases],
+    }
+    filepath = output_dir.joinpath(
+        f"preprocess_{dt.strftime('%Y-%m-%d_%H-%M-%S')}.json"
+    )
+    write_to_json(report, filepath)
 
 
 if __name__ == "__main__":

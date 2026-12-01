@@ -24,6 +24,13 @@ class Result(StrEnum):
     PreprocessStudy = "PREPROCESS_STUDY"
 
 
+class PreprocessStatus(StrEnum):
+    Complete = "complete"
+    PacsStudyNotFound = "pacs_find_study_not_found"
+    PacsMoveSeriesFailed = "pacs_move_series_failed"
+    PreprocessStudy = "preprocess_study"
+
+
 class StudySegmentationStatus(StrEnum):
     Complete = "complete"
     Partial = "partial"
@@ -52,6 +59,7 @@ class SeriesSegmentationStatus(StrEnum):
 class StudyMetadata:
     participant: str
     study_uid: str  # | None = field(default=None)
+    status: PreprocessStatus | StudySegmentationStatus | None = None
     patient_height: float | int | None = field(default=None, compare=False)
     series: list[str] = field(default_factory=list, compare=False)
 
@@ -84,6 +92,7 @@ StudyMetadata(
         return cls(
             participant=map["participant"],
             study_uid=map["study_uid"],
+            status=map.get("status"),
             patient_height=map.get("patient_height"),
             series=map.get("series", []),
         )

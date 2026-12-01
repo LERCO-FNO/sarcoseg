@@ -1,10 +1,11 @@
 import argparse
+from datetime import datetime
 from pathlib import Path
 
 from loguru import logger as log
 
 from sarcosegv2.cli.sarcoseg import validate_study_cases_file
-from sarcosegv2.data_io import read_study_cases_list
+from sarcosegv2.data_io import read_study_cases_list, write_to_json
 from sarcosegv2.data_models import StudyMetadata
 from sarcosegv2.segmentation import segment_study
 from sarcosegv2.utils import remove_nnunet_jsons
@@ -75,7 +76,6 @@ def main():
     log.info(
         f"Requested {len(study_cases)} study cases for preprocessing and segmentation"
     )
-
     for study_case in study_cases:
         study_dir = Path(args.input_dir).joinpath(
             f"{study_case.participant}_{study_case.study_uid}"
@@ -87,6 +87,19 @@ def main():
                 f"Case {study_case.participant} - {study_case.study_uid} cannot find `study.json` at `{study_dir}`"
             )
             continue
+        study_case.status = seg_result.status
+
+    dt = datetime.now()
+    report = {
+        "date": dt.strftime("%Y-%m-%d"),
+        "time": dt.strftime("%H:%M:%S"),
+        "studies": [s.to_mapping() for s in study_cases],
+    }
+
+    filepath = args.output_dir.joinpath(
+        f"segment_{dt.strftime('%Y-%m-%d_%H-%M-%S')}.json"
+    )
+    write_to_json(report, filepath)
 
     if args.remove_nnunet_json:
         remove_nnunet_jsons(args.output_dir)
