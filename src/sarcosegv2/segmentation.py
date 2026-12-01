@@ -353,7 +353,7 @@ def extract_slices(
 
     if isinstance(ct_volume, (str, Path)):
         ct_volume = sitk.ReadImage(ct_volume)
-    if isinstance(ct_volume, (str, Path)):
+    if isinstance(spine_mask, (str, Path)):
         spine_mask = sitk.ReadImage(spine_mask)
     if output_tissue_slice:
         output_tissue_slice = Path(output_tissue_slice)
