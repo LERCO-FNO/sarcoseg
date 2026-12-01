@@ -41,6 +41,7 @@ project-includes = ["**/*.py*", "**/*.ipynb"]
 [project.scripts]
 sarcoseg = "sarcosegv2.cli.sarcoseg:main"
 sarcoseg-preprocess = "sarcosegv2.cli.sarcoseg_preprocess:main"
+sarcoseg-segment = "sarcosegv2.cli.sarcoseg_segment:main"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
