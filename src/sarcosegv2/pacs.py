@@ -171,7 +171,7 @@ PacsAccessor(
     def move_series(
         self,
         studies: dict[str, list[str]],
-        output_directory: StrPath = "./download",
+        output_directory: StrPath = "./in_data",
     ):
         """
         Send C-MOVE requests for at QueryRetrieveLevel=SERIES given a map of study_uid: list_of_series_uid and store incoming dataset objects.
