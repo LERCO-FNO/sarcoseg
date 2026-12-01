@@ -19,14 +19,33 @@ class Result(StrEnum):
     VertebraeLabelNotFound = "VERTEBRAE_LABEL_NOT_FOUND"
     SpineSegmentationFail = "SPINE_SEGMENTATION_FAIL"
     TissueSegmentationFail = "TISSUE_SEGMENTATION_FAIL"
+    PacsFindNoSeries = "PACS_FIND_SERIES"
+    PacsMoveFailSeries = "PACS_MOVE_FAIL_SERIES"
+    PreprocessStudy = "PREPROCESS_STUDY"
 
 
-@dataclass
-class SegmentationFailureState:
-    paritcipant: str
-    study_uid: str
-    series_name: str
-    state: Result | None
+class StudySegmentationStatus(StrEnum):
+    Complete = "complete"
+    Partial = "partial"
+    Failure = "failure"
+
+
+class SeriesSegmentationStatus(StrEnum):
+    Complete = "complete"
+    SeriesMetadataFileNotFound = "series_metadata_file_not_found"
+    # SeriesMetadataFileNotFound = "series_metadata_not_found"
+    NiftiFileNotFound = "nifti_file_not_found"
+    VertebraeLabelMissing = "vertebrae_label_missing"
+    SpineSegmentationFail = "spine_segmentation_fail"
+    TissueSegmentationFail = "tissue_segmentation_fail"
+
+
+# @dataclass
+# class SegmentationFailureState:
+#     paritcipant: str
+#     study_uid: str
+#     series_name: str
+#     state: Result | None
 
 
 @dataclass(repr=False)
@@ -305,7 +324,7 @@ class SeriesResult:
 
     series_name: str
     series_uid: str | None = None
-    status: Result | None = None
+    status: SeriesSegmentationStatus | None = None
     vertebrae_centroid: Centroid | None = None
     tissue_metrics: TissueMetrics | None = None
     durations: SegmentationTime | None = None
@@ -371,9 +390,10 @@ SeriesResult(
 
 
 @dataclass(repr=False)
-class StudySegmentationResult:
+class StudyResult:
     participant: str
     study_uid: str
+    status: StudySegmentationStatus | None = field(default=None, compare=False)
     patient_height: float | None = field(default=None, compare=False)
     series: dict[str, SeriesResult] = field(default_factory=dict, compare=False)
 
@@ -382,13 +402,14 @@ class StudySegmentationResult:
 StudySegmentationResult(
     participant={self.participant!r},
     study_uid={self.study_uid!r},
+    status={self.status!r}
     patient_height={self.patient_height!r},
     series={tuple(self.series.keys())}
 )
         """
 
     @classmethod
-    def from_study_metadata(cls, study_case: StudyMetadata) -> StudySegmentationResult:
+    def from_study_metadata(cls, study_case: StudyMetadata) -> StudyResult:
         return cls(
             study_case.participant,
             study_case.study_uid,
@@ -407,9 +428,9 @@ StudySegmentationResult(
             )
 
         series = mapping.get("series", None)
-        result = StudySegmentationResult(
+        result = StudyResult(
             participant=participant,
-            study_uid=mapping.get("study_uid"),
+            study_uid=mapping["study_uid"],
             patient_height=mapping.get("patient_height"),
             series={
                 series_name: SeriesResult.from_mapping(data)
@@ -419,6 +440,26 @@ StudySegmentationResult(
             else {},
         )
         return result
+
+    def resolve_status(self):
+        # early return for when there was no series to segment at all
+        if len(self.series) == 0:
+            self.status = StudySegmentationStatus.Failure
+            return
+
+        complete = sum(
+            r.status == SeriesSegmentationStatus.Complete for r in self.series.values()
+        )
+        failure = sum(
+            r.status != SeriesSegmentationStatus.Complete for r in self.series.values()
+        )
+
+        if complete > 0 and failure == 0:
+            self.status = StudySegmentationStatus.Complete
+        elif complete == 0 and failure > 0:
+            self.status = StudySegmentationStatus.Failure
+        else:
+            self.status = StudySegmentationStatus.Partial
 
     def to_mapping(self) -> dict[str, Any]:
         return asdict(self, dict_factory=lambda d: {key: val for key, val in d})
