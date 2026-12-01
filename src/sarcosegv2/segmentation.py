@@ -29,7 +29,6 @@ from sarcosegv2.labels import TISSUE_HU_RANGES, TISSUE_LABEL_BY_NAME, VERTEBRAE_
 MAZUROWSKI_TISSUE_MODEL = "models/mazurowski_muscle_fat"
 
 
-@dataclass
 class SegmentationError(Exception):
     """
     Base class for segmentation runtime errors.
