@@ -82,7 +82,8 @@ def validate_study_cases_file(path_str: str) -> Path:
     return path
 
 
-def main(args: argparse.Namespace):
+def main():
+    args = get_args()
     print(args)
 
     if not args.verbose:
@@ -157,5 +158,4 @@ def main(args: argparse.Namespace):
 
 
 if __name__ == "__main__":
-    args = get_args()
-    main(args)
+    main()
