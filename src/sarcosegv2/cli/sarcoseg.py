@@ -5,7 +5,7 @@ from pathlib import Path
 from loguru import logger as log
 
 from sarcosegv2.data_io import read_study_cases_list
-from sarcosegv2.data_models import StudyMetadata
+from sarcosegv2.data_models import Result, StudyMetadata
 from sarcosegv2.pacs import PacsAccessor
 from sarcosegv2.preprocess import preprocess_study
 from sarcosegv2.segmentation import segment_study
@@ -101,7 +101,7 @@ def main(args: argparse.Namespace):
 
     pacs_acc = PacsAccessor.from_config("./dev/dev_config.toml")
 
-    failed_studies = []
+    failed_studies = {}
     for study_case in study_cases:
         log.info("\n" + ("-" * 50) + "\n")
         input_study_dir = input_dir.joinpath(f"{study_case.study_uid}")
@@ -116,9 +116,19 @@ def main(args: argparse.Namespace):
                 log.warning(
                     f"No series found for study {study_case.participant} - {study_case.study_uid} on PACS"
                 )
-                failed_studies.append((study_case.participant, study_case.study_uid))
+                failed_studies[study_case.study_uid] = (
+                    study_case.participant,
+                    study_case.study_uid,
+                    Result.PacsFindNoSeries,
+                )
                 continue
-            pacs_acc.move_series({study_case.study_uid: found_series})
+            move_failures = pacs_acc.move_series({study_case.study_uid: found_series})
+            if len(move_failures) > 0:
+                failed_studies[study_case.study_uid] = (
+                    study_case.participant,
+                    study_case.study_uid,
+                    Result.PacsMoveFailSeries,
+                )
 
         output_study_dir = output_dir.joinpath(
             f"{study_case.participant}_{study_case.study_uid}"
@@ -128,12 +138,19 @@ def main(args: argparse.Namespace):
             log.warning(
                 f"No valid series for preprocessing/segmentation found for study {study_case.participant} - {study_case.study_uid}"
             )
-            failed_studies.append((study_case.participant, study_case.study_uid))
+            failed_studies[study_case.study_uid] = (
+                study_case.participant,
+                study_case.study_uid,
+                Result.PreprocessStudy,
+            )
             continue
 
-        seg_result, seg_failed = segment_study(
-            output_study_dir, output_study_dir, study_case
-        )
+        seg_result = segment_study(output_study_dir, output_study_dir, study_case)
+        if seg_result is None:
+            log.warning(
+                f"Case {study_case.participant} - {study_case.study_uid} cannot find `study.json` at `{output_study_dir}`"
+            )
+            continue
 
     if args.remove_nnunet_json:
         remove_nnunet_jsons(output_dir)

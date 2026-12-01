@@ -15,21 +15,34 @@ from sarcosegv2._types import StrPath
 from sarcosegv2.data_io import read_from_json, write_to_json
 from sarcosegv2.data_models import (
     Centroid,
-    Result,
-    SegmentationFailureState,
     SegmentationTime,
     SeriesMetadata,
     SeriesResult,
+    SeriesSegmentationStatus,
     StudyMetadata,
-    StudySegmentationResult,
+    # Result,
+    # SegmentationFailureState,
+    StudyResult,
 )
 from sarcosegv2.labels import TISSUE_HU_RANGES, TISSUE_LABEL_BY_NAME, VERTEBRAE_LABELS
 
 MAZUROWSKI_TISSUE_MODEL = "models/mazurowski_muscle_fat"
 
 
+@dataclass
 class SegmentationError(Exception):
+    """
+    Base class for segmentation runtime errors.
+    """
+
     pass
+
+
+# @dataclass(repr=False)
+# class SeriesSegmentationFailure:
+#     series: str | None
+#     reason: FailureReason
+#     detail: str = ""
 
 
 @lru_cache(maxsize=1)
@@ -61,7 +74,7 @@ class SegImages:
 
 def segment_study(
     input_dir: StrPath, output_dir: StrPath, study_case: StudyMetadata | None = None
-) -> tuple[StudySegmentationResult, list[SegmentationFailureState]]:
+) -> StudyResult | None:
     """
     Convenience function for running all segmentation parts, including metrics computation and mask visualization:
     CT -> segment spine -> extract tissue slice -> segment tissues -> compute metrics -> overlay masks.
@@ -78,7 +91,7 @@ def segment_study(
     Returns
     -------
     tuple[StudySegmentationResult, list[SegmentationFailureState]]
-        Tuple of segmentation result and list of studies that failed during segmentation.
+        Tuple of segmentation result and list of series that failed during segmentation.
     """
 
     input_dir = Path(input_dir)
@@ -90,18 +103,21 @@ def segment_study(
             log.error(
                 f"Required `{study_metadata_file}` file for segmentation not found"
             )
-            return None, None
+            return None
 
         study_case = StudyMetadata.from_mapping(read_from_json(study_metadata_file))
 
-    nifti_files = list(input_dir.rglob("input_volume.nii.gz"))
-    log.debug(
-        f"Found {len(nifti_files)} volumes for spine segmentation in `{input_dir}`"
-    )
-    if len(nifti_files) == 0:
-        return None, None
+    # nifti_files = list(input_dir.rglob("input_volume.nii.gz"))
 
-    study_result = StudySegmentationResult.from_study_metadata(study_case)
+    # log.debug(
+    #     f"Found {len(nifti_files)} volumes for spine segmentation in `{input_dir}`"
+    # )
+    # if len(nifti_files) == 0:
+    #     log.error(
+    #         f"Case {study_case.participant} - {study_case.study_uid} found at `{input_dir}`"
+    #     )
+
+    study_result = StudyResult.from_study_metadata(study_case)
     log.info(
         f"Segmenting study case {study_result.participant} - {study_case.study_uid}"
     )
@@ -109,45 +125,58 @@ def segment_study(
     # load predictor here, because first tissue segmentation with loading model would include model load time
     predictor = get_tissue_predictor()
 
-    failed: list[SegmentationFailureState] = []
-    for nifti_file in nifti_files:
-        series_output_dir = nifti_file.parent
+    # failed: list[SegmentationFailureState] = []
+    for series_name in study_case.series:
+        series_dir = Path(input_dir).joinpath(series_name)
+        series_result = SeriesResult(series_name)
+
         series_metadata = SeriesMetadata.from_mapping(
-            read_from_json(series_output_dir.joinpath("series.json"))
+            read_from_json(series_dir.joinpath("series.json"))
         )
 
         if series_metadata is None:
             log.error(
-                f"No matching series metadata for nifti file `{series_output_dir}` found, skipping"
+                f"No matching series metadata for nifti file `{series_dir}` found"
             )
-            failed.append(
-                SegmentationFailureState(
-                    study_result.participant,
-                    study_result.study_uid,
-                    series_output_dir.name,
-                    Result.SeriesMetadataNotFound,
-                )
-            )
+            series_result.status = SeriesSegmentationStatus.SeriesMetadataFileNotFound
+            study_result.series[series_name] = series_result
+            # failed.append(
+            #     SegmentationFailureState(
+            #         study_result.participant,
+            #         study_result.study_uid,
+            #         series_dir.name,
+            #         Result.SeriesMetadataNotFound,
+            #     )
+            # )
             continue
 
-        series_name = series_metadata.series_name
-        log.info(f"Segmenting spine for {study_case.participant} - {series_name}")
+        nifti_file = Path(series_dir).joinpath("input_volume.nii.gz")
+        if not nifti_file.exists():
+            log.error(
+                f"CT NifTI file not found for {study_result.participant} - {series_result.series_name}"
+            )
+            series_result.status = SeriesSegmentationStatus.NiftiFileNotFound
+            study_result.series[series_name] = series_result
+            continue
 
-        series_result = SeriesResult(series_name, series_metadata.series_uid)
+        log.info(f"Segmenting spine for {study_case.participant} - {series_name}")
+        series_result.series_uid = series_metadata.series_uid
 
         # ------ SEGMENTATION ------
         # FIXME: figure out a better return type than SegImages | None and better handling
-        seg_result = segment_ct(nifti_file, series_output_dir, predictor)
+        seg_result = segment_ct(nifti_file, series_dir, predictor)
 
-        if type(seg_result) is Result:
-            failed.append(
-                SegmentationFailureState(
-                    study_result.participant,
-                    study_result.study_uid,
-                    series_name,
-                    seg_result,
-                )
-            )
+        if isinstance(seg_result, SeriesSegmentationStatus):
+            series_result.status = seg_result
+            study_result.series[series_name] = series_result
+            # failed.append(
+            #     SegmentationFailureState(
+            #         study_result.participant,
+            #         study_result.study_uid,
+            #         series_name,
+            #         seg_result,
+            #     )
+            # )
             continue
 
         log.debug("Computing metrics...")
@@ -166,7 +195,7 @@ def segment_study(
         # ------ OTHER SERIES RESULT STUFF ------
         series_result.volume_z_size = seg_images.ct_volume.GetDepth()
         series_result.ct_pixel_spacing = seg_images.ct_volume.GetSpacing()
-        series_result.set_l3_tube_current(series_output_dir)
+        series_result.set_l3_tube_current(series_dir)
 
         # ------ MASK OVERLAY ------
         # NOTE: check this works as intended!!
@@ -175,42 +204,48 @@ def segment_study(
             seg_images.ct_volume,
             seg_images.spine_mask,
             series_result.vertebrae_centroid,
-            series_output_dir,
+            series_dir,
         )
         visualization.overlay_tissue_mask(
-            seg_images.tissue_volume, seg_images.tissue_mask, series_output_dir
+            seg_images.tissue_volume, seg_images.tissue_mask, series_dir
         )
 
-        series_result.status = Result.Ok
+        series_result.status = SeriesSegmentationStatus.Complete
 
         study_result.series[series_name] = series_result
         log.debug(f"Finished series segmentation `{series_name}`")
 
-        filepath = series_output_dir.joinpath("segmentation_result.json")
+        filepath = series_dir.joinpath("segmentation_result.json")
         write_to_json(series_result.to_mapping(), filepath)
+
+    failed_series_num = sum(
+        series.status != SeriesSegmentationStatus.Complete
+        for series in study_result.series.values()
+    )
+
+    study_result.resolve_status()
 
     log.info(f"Case {study_case.participant} (study_uid {study_case.study_uid}):")
     log.info(
-        f"Total NifTI files {len(nifti_files)}, completed {len(nifti_files) - len(failed)}, failed {len(failed)}"
+        f"Total NifTI files {len(study_case.series)}, completed {len(study_case.series) - failed_series_num}, failed {failed_series_num}"
     )
 
-    return study_result, failed
+    return study_result
 
 
 def segment_ct(
     ct_volume_path: StrPath,
     series_dir: StrPath,
     predictor: nnUNetPredictor,
-) -> tuple[SegImages, Centroid, SegmentationTime] | Result:
+) -> tuple[SegImages, Centroid, SegmentationTime] | SeriesSegmentationStatus:
     durations = SegmentationTime()
     # ------ SPINE SEGMENTATION ------
     spine_mask_path = Path(series_dir).joinpath("spine_mask.nii.gz")
     try:
         with timed_step(durations, "spine_s"):
             segment_spine(ct_volume_path, spine_mask_path)
-    except SegmentationError:
-        log.exception(f"Failed spine segmentation for `{ct_volume_path}`")
-        return Result.SpineSegmentationFail
+    except SegmentationError as exc:
+        return SeriesSegmentationStatus.SpineSegmentationFail
 
     ct_volume = sitk.ReadImage(ct_volume_path)
     spine_mask = sitk.ReadImage(spine_mask_path)
@@ -219,7 +254,7 @@ def segment_ct(
     tissue_slice_path = Path(series_dir).joinpath("tissue_slice.nii.gz")
     centroid = extract_slices(ct_volume, spine_mask, tissue_slice_path)
     if centroid is None:
-        return Result.VertebraeLabelNotFound
+        return SeriesSegmentationStatus.VertebraeLabelMissing
 
     # ------ TISSUE SEGMENTATION ------
     # TODO: remove after verifying predictor preload works
@@ -230,7 +265,7 @@ def segment_ct(
             segment_tissues(tissue_slice_path, tissue_mask_path, predictor)
     except SegmentationError:
         log.exception(f"Failed tissue segmentation for `{ct_volume_path}`")
-        return Result.TissueSegmentationFail
+        return SeriesSegmentationStatus.TissueSegmentationFail
 
     # ------ TISSUE POSTPROCESS ------
     tissue_mask_pp_path = tissue_mask_path.parent.joinpath("tissue_mask_pp.nii.gz")
@@ -270,7 +305,7 @@ def segment_spine(
             debug=is_verbose,
             device="gpu",
         )
-    except RuntimeError as err:
+    except Exception as err:
         raise SegmentationError(f"Spine segmentation failed for {input_nifti}") from err
 
 
