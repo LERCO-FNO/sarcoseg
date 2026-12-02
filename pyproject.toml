@@ -18,6 +18,7 @@ dependencies = [
   "torchvision==0.28.0",
   "nnunetv2>=2.8.1",
   "totalsegmentator>=2.18.0",
+  "xlsxwriter>=3.3.1",
 ]
 
 [tool.uv.sources]
@@ -42,6 +43,7 @@ project-includes = ["**/*.py*", "**/*.ipynb"]
 sarcoseg = "sarcosegv2.cli.sarcoseg:main"
 sarcoseg-preprocess = "sarcosegv2.cli.sarcoseg_preprocess:main"
 sarcoseg-segment = "sarcosegv2.cli.sarcoseg_segment:main"
+sarcoseg-util = "sarcosegv2.cli.sarcoseg_util:main"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
