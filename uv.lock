@@ -2757,6 +2757,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "argparse" },
+    { name = "huggingface-hub" },
     { name = "labkey" },
     { name = "loguru" },
     { name = "nnunetv2" },
@@ -2781,6 +2782,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "argparse", specifier = ">=1.4.0" },
+    { name = "huggingface-hub", specifier = ">=2.3.0" },
     { name = "labkey", specifier = ">=4.4.1" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "nnunetv2", specifier = ">=2.8.1" },
