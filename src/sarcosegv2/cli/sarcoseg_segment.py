@@ -5,7 +5,7 @@ from pathlib import Path
 from loguru import logger as log
 
 from sarcosegv2.cli.sarcoseg import validate_study_cases_file
-from sarcosegv2.data_io import read_study_cases_list, write_to_json
+from sarcosegv2.data_io import read_from_json, read_study_cases_list, write_to_json
 from sarcosegv2.data_models import StudyMetadata
 from sarcosegv2.segmentation import segment_study
 from sarcosegv2.utils import remove_nnunet_jsons
@@ -70,8 +70,13 @@ def get_args():
 def main():
     args = get_args()
 
-    df = read_study_cases_list(args.study_cases_file)
-    study_cases = [StudyMetadata.from_mapping(d) for d in df.to_dicts()]
+    ref_study_uids = set(read_study_cases_list(args.study_cases_file)["study_uid"])
+    study_cases = [
+        StudyMetadata.from_mapping(read_from_json(fp))
+        for fp in Path(args.input_dir).rglob("study.json")
+    ]
+
+    study_cases = [c for c in study_cases if c.study_uid in ref_study_uids]
 
     log.info(
         f"Requested {len(study_cases)} study cases for preprocessing and segmentation"
