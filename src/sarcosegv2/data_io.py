@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+import tomlkit
 from loguru import logger as log
 from SimpleITK import ImageSeriesReader, WriteImage
 
@@ -98,6 +99,11 @@ def read_toml(path: Path | str) -> dict[str, Any]:
     with open(path, mode="rb") as file:
         data = tomllib.load(file)
     return data
+
+
+def write_to_toml(path: Path | str, data: dict[str, Any]):
+    with open(path, mode="w") as file:
+        tomlkit.dump(data, file)
 
 
 def write_to_nifti(
