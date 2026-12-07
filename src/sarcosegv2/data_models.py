@@ -310,7 +310,7 @@ class SeriesResult:
     tissue_metrics: TissueMetrics | None = None
     durations: SegmentationTime | None = None
     volume_z_size: int | None = None
-    ct_pixel_spacing: tuple[float, float, float] | None = None
+    ct_pixel_spacing: list[float] | None = None
     l3_tube_current: float | None = None
 
     def __repr__(self):
