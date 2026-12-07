@@ -5,7 +5,7 @@ import SimpleITK as sitk
 from sarcosegv2.data_models import Centroid
 
 # Label colors based on glasbey_bw palette from colorcet
-# first label is placeholder, overlayed labels will be shifted by 1 label upwards
+# first label is placeholder, otherwise label colors woulbd be shifted by 1 label upwards
 # due to SimpleITK/ITK's implementation of LabelOverlay, applying label 1 color to the last label in image
 SPINE_COLORS_BY_LABEL = {
     0: (0, 0, 0),  # placeholder
