@@ -367,7 +367,22 @@ SeriesResult(
         filepath = Path(series_dir).joinpath("series.json")
         currents_by_instance = read_tube_currents(filepath)
         if currents_by_instance is None:
-            log.warning("")
+            log.warning(
+                f"Currents by instance not found in series metadata `{filepath}`"
+            )
+            return
+        if self.vertebrae_centroid is None:
+            log.warning(
+                f"Cannot set tube current, Centroid is None: {self.vertebrae_centroid}"
+            )
+            return
+        # two conditions above result in self.l3_tube_current written as null
+
+        self.l3_tube_current = currents_by_instance.get(str(self.vertebrae_centroid.z))
+        if self.l3_tube_current is None:
+            log.warning(
+                f"No tube current at vertebrae centroid Z index {self.vertebrae_centroid.z}"
+            )
 
 
 @dataclass(repr=False)
