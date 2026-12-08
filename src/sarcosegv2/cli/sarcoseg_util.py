@@ -7,7 +7,6 @@ import polars as pl
 from loguru import logger as log
 from xlsxwriter import Workbook
 
-from sarcosegv2._types import StrPath
 from sarcosegv2.cli.sarcoseg import validate_study_cases_file
 from sarcosegv2.data_io import read_from_json, read_study_cases_list
 from sarcosegv2.data_models import StudyMetadata
@@ -127,7 +126,7 @@ def zip_study_dir(args: argparse.Namespace) -> Path:
     )
 
     with ZipFile(zip_dirpath, "w", compression=ZIP_DEFLATED) as zipf:
-        files = [file for file in study_dir.rglob(("*")) if file.name not in to_exclude]
+        files = [file for file in study_dir.rglob("*") if file.name not in to_exclude]
         [zipf.write(file, file.relative_to(study_dir.parent)) for file in files]
     return zip_dirpath
 
