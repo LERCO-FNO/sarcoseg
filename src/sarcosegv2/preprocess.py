@@ -224,7 +224,7 @@ def select_series_to_segment(
 def resolve_contrast_phase(ds: Dataset) -> tuple[str, str]:
     """
     Pattern match on SeriesDescription to guess contrast phase.
-    See CONTRAST_PHASE_DESC_PATTERNS for a map of possible matching patterns.
+    See `sarcosegv2.series_filter.CONTRAST_PHASE_DESC_PATTERNS` for a map of possible matching patterns.
 
     Patterns in each list have been identified manually by identifying most
     frequent words in SeriesDescription attribute across thousands of series'.
@@ -240,7 +240,7 @@ def resolve_contrast_phase(ds: Dataset) -> tuple[str, str]:
         Indicates series has contrast applied, one of ["native", "contrast", "nan"].
         "nan" indicates failure in resolving contrast_phase.
     contrast_phase : str
-        Matched contrast phase type, one of ["abdomen", "arterial", "venous", "nephrous"].
+        Matched contrast phase type, for example ["abdomen", "arterial", "venous" or "nephrous", ...]
     """
     contrast_applied = "contrast" if ds.get("ContrastBolusAgent", None) else "native"
     contrast_phase = "unknown"
