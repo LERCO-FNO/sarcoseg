@@ -11,6 +11,7 @@ from totalsegmentator.config import get_weights_dir
 from totalsegmentator.libs import download_pretrained_weights
 
 from sarcosegv2.data_io import write_to_toml
+from sarcosegv2.pacs import PacsAccessor
 
 TOTALSEG_TASK_IDS = {
     "vertebrae_body": 305,
@@ -18,34 +19,15 @@ TOTALSEG_TASK_IDS = {
 }
 
 
-def get_args():
-    parser = argparse.ArgumentParser()
-
-    subparsers = parser.add_subparsers()
-    dp = subparsers.add_parser("download-models", help="Download segmentation models")
-    dp.set_defaults(func=download_models)
-
-    cp = subparsers.add_parser("create-config", help="Create PACS configuration file")
-    cp.set_defaults(func=create_config_file)
-    cp.add_argument("--pacs-ip", type=str, help="PACS IP address")
-    cp.add_argument("--pacs-port", type=int, help="PACS port number")
-    cp.add_argument("--calling-aet", type=str, help="AE title of caller")
-    cp.add_argument("--called-aet", type=str, help="AE title of called PACS")
-    cp.add_argument("--store-ip", type=str, help="IP address of storage machine")
-    cp.add_argument("--store-port", type=int, help="Port number of storage machine")
-    cp.add_argument(
-        "--download-dir", type=str, help="Directory path for DICOM file storage"
-    )
-
-    return parser.parse_args()
-
-
-def main():
-    args = get_args()
-    args.func(args)
+def download_models():
+    download_spine_model()
+    download_tissue_model()
 
 
 def download_tissue_model():
+    """
+    Helper script for downloading tissue segmentation model.
+    """
     repo = "git@github.com:mazurowski-lab/CT-Muscle-and-Fat-Segmentation.git"
     branch = "main"
     folder = "nnUNetTrainer__nnUNetResEncUNetXLPlans__2d"
@@ -100,13 +82,10 @@ def download_tissue_model():
         )
 
 
-def download_models(args: argparse.Namespace):
-    download_spine_model()
-    download_tissue_model()
-
-
 def download_spine_model():
     """
+    Helper script for downloading spine segmentation model.
+
     For simplicity sake use default TotalSegmentator directory for downloaded models:
     - Linux: ~/.totalsegmentator
     - Windows: drive:/Users/<username>/.totalsegmentator (windows)
@@ -125,9 +104,51 @@ def download_spine_model():
             download_pretrained_weights(id)
 
 
-def create_config_file(args: argparse.Namespace):
+def create_config_file():
+    """
+    Helper script for creating a configuration file for sarcosegv2.pacs.PacsAccessor instatiation.
+    Modify configuration file by hand if needed.
+    """
+
+    parser = argparse.ArgumentParser(
+        "sarcoseg-create-config", description="Create PACS configuration file"
+    )
+    parser.add_argument(
+        "-pi", "--pacs-ip", type=str, help="PACS IP address", default="<IP>"
+    )
+    parser.add_argument(
+        "-pp", "--pacs-port", type=int, help="PACS port number", default=-1
+    )
+    parser.add_argument(
+        "-aet", "--calling-ae", type=str, help="AE title of caller", default="<AE>"
+    )
+    parser.add_argument(
+        "-aec", "--called-ae", type=str, help="AE title of called PACS", default="<AE>"
+    )
+    parser.add_argument(
+        "-si",
+        "--store-ip",
+        type=str,
+        help="IP address of storage machine",
+        default="<IP>",
+    )
+    parser.add_argument(
+        "-sp",
+        "--store-port",
+        type=int,
+        help="Port number of storage machine",
+        default=-1,
+    )
+    parser.add_argument(
+        "-dd",
+        "--download-directory",
+        type=str,
+        help="Directory path for DICOM file storage",
+        default="./input_data",
+    )
+    args = parser.parse_args()
+
     pairs = {k: v for k, v in args.__dict__.items()}
-    pairs.pop("func")
     none_vals = [k for k, v in pairs.items() if not v]
     if none_vals:
         log.warning(
@@ -135,20 +156,16 @@ def create_config_file(args: argparse.Namespace):
         )
     config = {
         "pacs": {
-            "ip": pairs.get("pacs_ip", ""),
-            "port": pairs.get("pacs_port", ""),
-            "calling_ae": pairs.get("calling_aet", ""),
-            "called_ae": pairs.get("called_aet", ""),
-            "local_ip": pairs.get("local_ip", ""),
-            "store_port": pairs.get("store_port", "ff"),
-            "download_directory": pairs.get("download_dir", "ff"),
+            "ip": pairs.get("pacs_ip"),
+            "port": pairs.get("pacs_port"),
+            "calling_ae": pairs.get("calling_ae"),
+            "called_ae": pairs.get("called_ae"),
+            "local_ip": pairs.get("store_ip"),
+            "store_port": pairs.get("store_port"),
+            "download_directory": pairs.get("download_directory"),
         }
     }
     fp = Path.cwd().absolute().joinpath("config.toml")
     write_to_toml(fp, config)
-    # test_pacs = PacsAccessor.from_config(fp)
+    PacsAccessor.from_config(fp)  # test an instatiation
     log.info(f"Written PACS configuration to `{fp}`")
-
-
-if __name__ == "__main__":
-    main()

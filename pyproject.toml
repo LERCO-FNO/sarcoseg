@@ -45,7 +45,8 @@ sarcoseg = "sarcosegv2.cli.sarcoseg:main"
 sarcoseg-preprocess = "sarcosegv2.cli.sarcoseg_preprocess:main"
 sarcoseg-segment = "sarcosegv2.cli.sarcoseg_segment:main"
 sarcoseg-util = "sarcosegv2.cli.sarcoseg_util:main"
-sarcoseg-setup-project = "sarcosegv2.cli.sarcoseg_setup_project:main"
+sarcoseg-download-models = "sarcosegv2.cli.sarcoseg_setup_project:download_models"
+sarcoseg-create-config = "sarcosegv2.cli.sarcoseg_setup_project:create_config_file"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
