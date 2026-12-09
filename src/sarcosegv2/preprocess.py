@@ -339,10 +339,10 @@ def extract_tube_currents(
     """
     raw = {
         ds.get("InstanceNumber"): ds.get("XRayTubeCurrent")
-        for idx, ds in enumerate(datasets)
+        for _, ds in enumerate(datasets)
     }
 
-    if all([v in (None, "") for v in raw.values()]):
+    if all(v in (None, "") for v in raw.values()):
         log.warning(
             f"XRayTubeCurrent tag missing or has empty value in all {len(datasets)} datasets"
         )
