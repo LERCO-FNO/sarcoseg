@@ -127,7 +127,7 @@ def write_to_nifti(
         image = reader.Execute()
         try:
             WriteImage(image, output_filepath)
-        except Exception as ex:
+        except RuntimeError as ex:
             log.error(f"{ex}")
             continue
 
