@@ -83,7 +83,7 @@ class SeriesMetadata:
     contrast_type: str | None = None
     convolution_kernel: str | None = None
     slice_thickness: float | None = None
-    slice_count: int | None = None
+    slice_count: int = 0
     irradiation_event_uid: str | None = None
     kilo_voltage_peak: float | None = None
     mean_tube_current: float | None = None
@@ -130,7 +130,7 @@ SeriesMetadata(
             contrast_type=map.get("contrast_type"),
             convolution_kernel=map.get("convolution_kernel"),
             slice_thickness=map.get("slice_thickness"),
-            slice_count=map.get("slice_count"),
+            slice_count=int(map.get("slice_count", 0)),
             irradiation_event_uid=map.get("irradiation_event_uid"),
             kilo_voltage_peak=map.get("kilo_voltage_peak"),
             currents_by_instance=map.get("currents_by_instance"),
