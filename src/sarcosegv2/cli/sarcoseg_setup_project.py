@@ -4,14 +4,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from huggingface_hub import snapshot_download
 from loguru import logger as log
-from nnunetv2.inference.predict_from_raw_data import nnUNetPredictor
-from totalsegmentator.config import get_weights_dir
-from totalsegmentator.libs import download_pretrained_weights
 
 from sarcosegv2.data_io import write_to_toml
-from sarcosegv2.pacs import PacsAccessor
 
 TOTALSEG_TASK_IDS = {
     "vertebrae_body": 305,
@@ -68,9 +63,14 @@ def download_tissue_model():
                 dirs_exist_ok=True,
             )
             model_fold = model_dest / "fold_5"
+
+            from huggingface_hub import snapshot_download
+
             snapshot_download(
                 "Yaqian1998/CT-Muscle-and-Fat-Segmentation", local_dir=model_fold
             )
+
+    from nnunetv2.inference.predict_from_raw_data import nnUNetPredictor
 
     predictor = nnUNetPredictor()
     predictor.initialize_from_trained_model_folder(str(model_dest), use_folds=(5,))
@@ -91,9 +91,10 @@ def download_spine_model():
     - Windows: drive:/Users/<username>/.totalsegmentator (windows)
     """
 
+    from totalsegmentator.config import get_weights_dir
+    from totalsegmentator.libs import download_pretrained_weights
+
     # ----- TotalSegmentator models -----
-    totalseg_dir = Path().home().joinpath(".totalsegmentator")
-    totalseg_dir.mkdir(exist_ok=True)
     weights_dir = get_weights_dir()
     for task, id in TOTALSEG_TASK_IDS.items():
         dataset = list(weights_dir.glob(f"Dataset{id}*/"))
@@ -167,5 +168,8 @@ def create_config_file():
     }
     fp = Path.cwd().absolute().joinpath("config.toml")
     write_to_toml(fp, config)
+
+    from sarcosegv2.pacs import PacsAccessor
+
     PacsAccessor.from_config(fp)  # test an instatiation
     log.info(f"Written PACS configuration to `{fp}`")
