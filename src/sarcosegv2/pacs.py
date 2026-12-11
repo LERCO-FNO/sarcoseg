@@ -152,7 +152,7 @@ class PacsAccessor:
     def move_series(
         self,
         studies: dict[str, list[str]],
-        output_directory: StrPath = "./download",
+        # output_directory: StrPath = "./in_data",
     ):
         """
         Send C-MOVE requests for at QueryRetrieveLevel=SERIES given a map of study_uid: list_of_series_uid and store incoming dataset objects.
@@ -178,8 +178,8 @@ class PacsAccessor:
         """
         from pynetdicom import StoragePresentationContexts
 
-        if not self.download_dir and output_directory:
-            self.download_dir = Path(output_directory)
+        # if not self.download_dir and output_directory:
+        #     self.download_dir = Path(output_directory)
 
         ae = AE(self.calling_ae)
         ae.add_requested_context(StudyRootQueryRetrieveInformationModelMove)
