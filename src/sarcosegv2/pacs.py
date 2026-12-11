@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Self
+from typing import ClassVar, Self
 
 from loguru import logger as log
 from pydicom import Dataset
@@ -7,6 +7,7 @@ from pynetdicom import AE, evt
 from pynetdicom.association import Association
 
 # pyrefly: ignore[missing-module-attribute]
+# ty: ignore[missing-module-member]
 from pynetdicom.sop_class import StudyRootQueryRetrieveInformationModelMove
 
 from sarcosegv2._types import StrPath
@@ -34,14 +35,14 @@ def _handle_store(event, download_dir: Path):
         study_dir = Path(download_dir) / str(ds.StudyInstanceUID)
         study_dir.mkdir(parents=True, exist_ok=True)
         ds.save_as(study_dir / f"{ds.SOPInstanceUID}.dcm", enforce_file_format=True)
-    except Exception as ex:
+    except RuntimeError as ex:
         log.error(f"{ex}")
         return 0xC001
     return 0x0000
 
 
 class PacsAccessor:
-    _store_handlers = [(evt.EVT_C_STORE, _handle_store)]
+    _store_handlers: ClassVar = [(evt.EVT_C_STORE, _handle_store)]
 
     def __init__(
         self,
@@ -96,6 +97,7 @@ class PacsAccessor:
 
     def find_series(self, study_uid: str) -> list[str] | None:
         # pyrefly: ignore[missing-module-attribute]
+        # ty: ignore[missing-module-member]
         from pynetdicom.sop_class import StudyRootQueryRetrieveInformationModelFind
 
         ds = Dataset()
@@ -188,7 +190,7 @@ class PacsAccessor:
             (self.local_ip, self.store_port), block=False, evt_handlers=handlers
         )
         if not scp:
-            raise RuntimeError(f"Could not create local SCP")
+            raise RuntimeError("Could not create local SCP")
 
         failures = []
 
@@ -220,8 +222,6 @@ class PacsAccessor:
         )
         ok = False
         for status, identifier in responses:
-            if status is None:
-                return False
             if status.Status in (0xFF00, 0xFF01):
                 continue
             if status.Status == 0x0000:  # finished receiving
@@ -235,6 +235,7 @@ class PacsAccessor:
 
     def is_reachable(self):
         # pyrefly: ignore[missing-module-attribute]
+        # ty: ignore[missing-module-member]
         from pynetdicom.sop_class import Verification
 
         reachable = False
